@@ -176,7 +176,8 @@ impl ServiceIdentityCollector {
                 .iter()
                 .filter_map(|key| {
                     let attr = first_span_attrs.iter().find(|kv| kv.key == *key)?;
-                    let value = crate::ingestion::grpc::get_val(&attr.value.as_ref());
+                    let value =
+                        crate::ingestion::grpc::get_val_with_type_retained(&attr.value.as_ref());
                     Some((*key, attr_text(&value)?))
                 })
                 .collect();

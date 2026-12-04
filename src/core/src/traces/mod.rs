@@ -79,7 +79,7 @@ use crate::{
     },
     ingestion::{
         PartitionMemo, TriggerAlertData, check_batch_schema, check_ingestion_allowed,
-        evaluate_trigger, get_thread_id, grpc::get_val, write_file,
+        evaluate_trigger, get_thread_id, grpc::get_val_with_type_retained, write_file,
     },
     logs::IngestJsonData,
     traces::{
@@ -213,7 +213,7 @@ impl<'a> SpanServiceScope<'a> {
         };
         for res_attr in resource.attributes {
             if res_attr.key.eq(SERVICE_NAME) {
-                let loc_service_name = get_val(&res_attr.value.as_ref());
+                let loc_service_name = get_val_with_type_retained(&res_attr.value.as_ref());
                 if let Some(name) = loc_service_name.as_str() {
                     self.name = name.to_string();
                     self.attrs
@@ -224,7 +224,7 @@ impl<'a> SpanServiceScope<'a> {
                 }
             } else {
                 let key = resource_attribute_key(res_attr.key);
-                self.attrs.insert(key, get_val(&res_attr.value.as_ref()));
+                self.attrs.insert(key, get_val_with_type_retained(&res_attr.value.as_ref()));
             }
         }
     }
@@ -970,7 +970,7 @@ pub async fn handle_otlp_request(
                 let mut span_att_map: HashMap<String, json::Value> = HashMap::new();
                 for span_att in span.attributes {
                     let key = span_attribute_key(span_att.key, &resource_keys);
-                    span_att_map.insert(key, get_val(&span_att.value.as_ref()));
+                    span_att_map.insert(key, get_val_with_type_retained(&span_att.value.as_ref()));
                 }
 
                 let scope_name = inst_span.scope.as_ref().map(|s| s.name.as_str());
@@ -993,7 +993,10 @@ pub async fn handle_otlp_request(
                 for event in span.events {
                     let mut event_att_map: HashMap<String, json::Value> = HashMap::new();
                     for event_att in event.attributes {
-                        event_att_map.insert(event_att.key, get_val(&event_att.value.as_ref()));
+                        event_att_map.insert(
+                            event_att.key,
+                            get_val_with_type_retained(&event_att.value.as_ref()),
+                        );
                     }
 
                     events.push(Event {
@@ -1034,7 +1037,10 @@ pub async fn handle_otlp_request(
                 for link in span.links {
                     let mut link_att_map: HashMap<String, json::Value> = HashMap::new();
                     for link_att in link.attributes {
-                        link_att_map.insert(link_att.key, get_val(&link_att.value.as_ref()));
+                        link_att_map.insert(
+                            link_att.key,
+                            get_val_with_type_retained(&link_att.value.as_ref()),
+                        );
                     }
                     if link.span_id.len() != SPAN_ID_BYTES_COUNT {
                         log::error!(
